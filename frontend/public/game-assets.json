@@ -1,0 +1,42 @@
+{
+  "masks": [
+    {
+      "id": "mask-storm",
+      "src": "/posters/fighter-storm.svg",
+      "width": 640,
+      "height": 640
+    },
+    {
+      "id": "mask-nova",
+      "src": "/posters/fighter-nova.svg",
+      "width": 640,
+      "height": 640
+    }
+  ],
+  "pieces": [
+    {
+      "id": "eye",
+      "src": "/pieces/eye.svg",
+      "width": 140,
+      "height": 70
+    },
+    {
+      "id": "brow",
+      "src": "/pieces/brow.svg",
+      "width": 160,
+      "height": 45
+    },
+    {
+      "id": "nose",
+      "src": "/pieces/nose.svg",
+      "width": 120,
+      "height": 160
+    },
+    {
+      "id": "mouth",
+      "src": "/pieces/mouth.svg",
+      "width": 170,
+      "height": 75
+    }
+  ]
+}
