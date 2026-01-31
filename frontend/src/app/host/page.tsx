@@ -126,11 +126,32 @@ export default function HostPage() {
     }
   }, [api, roomCode]);
 
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!room?.timers.phaseEndsAt) return;
+    let frameId = 0;
+    const tick = () => {
+      setNow(Date.now());
+      frameId = window.requestAnimationFrame(tick);
+    };
+    frameId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frameId);
+  }, [room?.timers.phaseEndsAt]);
+
   const phaseCountdown = useMemo(() => {
     if (!room?.timers.phaseEndsAt) return null;
-    const remainingMs = room.timers.phaseEndsAt - Date.now();
+    const remainingMs = room.timers.phaseEndsAt - now;
     return Math.max(0, Math.ceil(remainingMs / 1000));
-  }, [room]);
+  }, [now, room?.timers.phaseEndsAt]);
+
+  const phaseProgress = useMemo(() => {
+    if (!room?.timers.phaseEndsAt) return 0;
+    const totalMs = Math.max(1, (room.settings.startDelaySeconds ?? 0) * 1000);
+    const remainingMs = Math.max(0, room.timers.phaseEndsAt - now);
+    const ratio = remainingMs / totalMs;
+    return Math.max(0, Math.min(1, ratio < 1 ? ratio : 1));
+  }, [now, room?.settings.startDelaySeconds, room?.timers.phaseEndsAt]);
 
   const handleStartSession = useCallback(async () => {
     if (!roomCode) {
@@ -187,27 +208,27 @@ export default function HostPage() {
                 </div>
               ))}
             </div>
-            <div className="mt-2 text-6xl text-zinc-400">
-              {room?.players.length ?? 0} Players
-            </div>
             <div className="mt-6">
+              <div className="text-3xl uppercase tracking-[0.4em] text-zinc-500">
+                Game starts in
+              </div>
               <div className="mt-4 text-8xl font-semibold text-white sm:text-[8rem]">
                 {room?.state === "starting" ? phaseCountdown ?? "-" : room?.state === "lobby" ? "--" : "0"}
               </div>
             </div>
             <div className="mt-4 h-3 w-full max-w-3xl overflow-hidden rounded-full border border-zinc-800 bg-zinc-950">
               <div
-                className="h-full origin-right bg-gradient-to-r from-emerald-400 via-emerald-200 to-white transition-transform"
+                className="h-full origin-right bg-gradient-to-r from-emerald-400 via-emerald-200 to-white"
                 style={{
                   transform:
                     room?.state === "starting" && room.settings.startDelaySeconds
-                      ? `scaleX(${Math.min(
-                          1,
-                          Math.max(0, (phaseCountdown ?? 0) / room.settings.startDelaySeconds),
-                        )})`
+                      ? `scaleX(${phaseProgress})`
                       : "scaleX(0)",
                 }}
               />
+            </div>
+            <div className="mt-4 text-5xl text-zinc-300">
+              {room?.players.length ?? 0} Players
             </div>
             {room?.state === "preview" ? (
               <div className="mt-8 flex flex-col items-center gap-4">
@@ -241,24 +262,8 @@ export default function HostPage() {
         </section>
       </div>
 
-      <div className="group fixed right-6 top-6 z-30">
-        <div className="rounded-full border border-zinc-800 bg-zinc-900/80 px-3 py-1 text-xs text-zinc-400">
-          Debug
-        </div>
-        <div className="pointer-events-none absolute right-0 mt-2 w-[28rem] rounded-2xl border border-zinc-800 bg-zinc-950 p-4 text-xs text-zinc-300 opacity-0 shadow-xl transition group-hover:pointer-events-auto group-hover:opacity-100">
-          <pre className="max-h-64 overflow-auto whitespace-pre-wrap">
-            {JSON.stringify(
-              {
-                room,
-                roomCode,
-                backendUrl,
-                phaseCountdown,
-              },
-              null,
-              2,
-            )}
-          </pre>
-        </div>
+      <div className="fixed right-6 top-6 z-30 rounded-full border border-zinc-800 bg-zinc-900/80 px-4 py-2 text-xs uppercase tracking-[0.3em] text-zinc-300">
+        {room?.state ?? "lobby"}
       </div>
     </div>
   );
